@@ -1,0 +1,6 @@
+# Publish the locally rebuilt, mock-free Node SSR bundle into the prepared runtime image.
+FROM ravancheck/frontend:phase5
+USER root
+RUN rm -rf /app/.output
+COPY --from=frontend-output --chown=app:app . /app/.output/
+USER app

@@ -1,0 +1,7 @@
+# Django Admin implementation
+
+The owner console is Django Admin, not a frontend super-admin dashboard. Custom user records expose role-aware fields; assessment, content, plan, subscription, clinic, support and import models are registered with Persian labels, search/list filters and controlled fieldsets/inlines. Sensitive subscription/assignment/payment records use read-only or restricted operations. Content publication is explicit; assessment versions are draft by default and cannot become clinically executable through source import.
+
+Assessment import is exposed as a Persian Admin upload → preview/validation → explicit confirm flow, backed by the same transactional service used by `import_assessments`. A checksum and import history support idempotency and provenance. Admin can configure plans, public editorial content, clinic membership and subscription lifecycle; there is no clinic self-service payment.
+
+Every registered model admin, including the built-in `auth.Group` role and permission editor, is platform-superuser-only; the test-client regression iterates the complete admin registry. Automated backend tests cover import parsing/confirmation and permission-sensitive model/API behaviors. Full automated tests pass. No manual browser review of Django Admin or live edit-to-public-SSR roundtrip was possible; those remain implemented-unverified. Admin accounts must be created locally via `manage.py createsuperuser`; no secret is committed.

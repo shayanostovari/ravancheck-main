@@ -1,0 +1,10 @@
+.rc-cms-editor { margin: 0 0 1rem; }
+.rc-cms-cards { display: grid; gap: 1rem; }
+.rc-cms-card, .rc-cms-items, .rc-cms-action { border: 1px solid var(--border-color, #ccc); border-radius: 6px; padding: 1rem; margin: .75rem 0; min-width: 0; }
+.rc-cms-card legend, .rc-cms-items legend, .rc-cms-action legend { font-weight: 700; padding: 0 .4rem; }
+.rc-cms-field { display: grid; gap: .3rem; margin: .65rem 0; max-width: 58rem; }
+.rc-cms-field input, .rc-cms-field textarea, .rc-cms-field select { box-sizing: border-box; width: 100%; max-width: 50rem; }
+.rc-cms-field input[type="checkbox"] { width: auto; justify-self: start; }
+.rc-cms-item { border-block-start: 1px solid #ddd; padding-block: .5rem; }
+.rc-cms-buttons { display: flex; gap: .5rem; margin-block-start: .75rem; }
+.rc-cms-buttons button, .rc-cms-item button { margin-inline-end: .4rem; }

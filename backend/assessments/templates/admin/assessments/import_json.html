@@ -1,0 +1,37 @@
+{% extends "admin/base_site.html" %}
+{% load i18n %}
+{% block content %}
+<div dir="rtl" lang="fa">
+  <p>فایل‌های JSON پس از اعتبارسنجی پیش‌نمایش می‌شوند. تا زمان تأیید نهایی، آزمون، نسخه، سؤال یا گزینه‌ای در بانک ذخیره نمی‌شود.</p>
+  <p>نسخهٔ جدید همیشه draft و غیرقابل‌اجرا است. انتشار در کاتالوگ و مجوز اجرای بالینی دو تصمیم جداگانه‌اند.</p>
+  {% if errors %}<div class="errornote"><ul>{% for error in errors %}<li>{{ error }}</li>{% endfor %}</ul></div>{% endif %}
+  {% if previews %}
+    {% for item in previews %}
+      <h2>پیش‌نمایش: {{ item.filename }}</h2>
+      <p>SHA-256: <code>{{ item.preview.sha256 }}</code> · قالب نسخهٔ {{ item.preview.schema_version }} · {{ item.preview.question_count }} سؤال · {{ item.preview.option_count }} گزینه</p>
+      {% for warning in item.preview.warnings %}<p>{{ warning }}</p>{% endfor %}
+      {% for entry in item.forms %}
+        <fieldset style="margin:1rem 0;padding:1rem;border:1px solid #bbb">
+          <legend>فرم {{ entry.form_index|add:1 }}: {{ entry.source.title }} · {{ entry.source.question_count }} سؤال · {{ entry.source.option_count }} گزینه</legend>
+          <ul>{% for kind, count in entry.source.question_types.items %}<li>{{ kind }}: {{ count }}</li>{% endfor %}</ul>
+          {{ entry.form.as_p }}
+        </fieldset>
+      {% endfor %}
+    {% endfor %}
+    <form method="post" enctype="multipart/form-data">
+      {% csrf_token %}
+      <input type="hidden" name="confirm" value="1">
+      <input type="hidden" name="preview_token" value="{{ preview_token }}">
+      <button type="submit" class="default">تأیید نهایی و ساخت نسخه‌های draft</button>
+      <a class="button cancel-link" href="{% url 'admin:assessments_assessment_import_json' %}">لغو و بارگذاری فایل‌های دیگر</a>
+    </form>
+  {% else %}
+    <form method="post" enctype="multipart/form-data">
+      {% csrf_token %}
+      <label for="source_files">یک یا چند فایل JSON (حداکثر ۲۰ فایل و مجموعاً ۲۵ مگابایت)</label>
+      <input id="source_files" name="source_files" type="file" accept="application/json,.json" multiple required>
+      <button type="submit" class="default">اعتبارسنجی و پیش‌نمایش همهٔ فایل‌ها</button>
+    </form>
+  {% endif %}
+</div>
+{% endblock %}

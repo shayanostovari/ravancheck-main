@@ -1,0 +1,8 @@
+# Targeted staging update derived from the already prepared, locally cached Phase 5 image.
+# This avoids re-fetching the Python base image during a staging-only CMS command update.
+FROM ravancheck/backend:phase5
+USER root
+COPY --chown=app:app content/admin.py /app/content/admin.py
+COPY --chown=app:app content/views.py /app/content/views.py
+COPY --chown=app:app content/management/commands/seed_staging_public_content.py /app/content/management/commands/seed_staging_public_content.py
+USER app

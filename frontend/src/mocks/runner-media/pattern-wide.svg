@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 200" role="img">
+  <rect width="480" height="200" fill="#F5F4F0"/>
+  <rect x="1" y="1" width="478" height="198" fill="none" stroke="#DCE4E0" stroke-width="2" stroke-dasharray="6 5"/>
+  <circle cx="90" cy="90" r="38" fill="#217C7C"/>
+  <rect x="172" y="52" width="76" height="76" fill="#123D4D"/>
+  <polygon points="330,48 374,128 286,128" fill="#85D9B6"/>
+  <rect x="402" y="52" width="48" height="76" rx="6" fill="none" stroke="#71817D" stroke-width="3" stroke-dasharray="5 5"/>
+  <text x="240" y="184" text-anchor="middle" font-family="sans-serif" font-size="12" fill="#71817D">DEMO · نمونه نمایشی</text>
+</svg>

@@ -1,0 +1,3 @@
+# Keep shell scripts executable on Unix and safe for Windows-based staging.
+*.sh text eol=lf
+*.bash text eol=lf

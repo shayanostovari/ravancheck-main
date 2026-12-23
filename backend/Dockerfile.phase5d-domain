@@ -1,0 +1,6 @@
+# Targeted staging image: keep the prepared Phase 5C runtime and only add the
+# HTTPS-aware staging settings. No dependencies or application data are added.
+FROM ravancheck/backend:phase5c-content
+USER root
+COPY --chown=app:app config/settings/staging.py /app/config/settings/staging.py
+USER app

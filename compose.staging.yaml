@@ -1,0 +1,143 @@
+name: ravancheck-staging
+
+services:
+  db:
+    image: public.ecr.aws/docker/library/postgres:16.16-bookworm
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ravancheck_staging
+      POSTGRES_USER: ravancheck
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+      PGDATA: /var/lib/postgresql/data/pgdata
+    secrets:
+      - db_password
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    command: ["postgres", "-c", "max_connections=20", "-c", "shared_buffers=96MB", "-c", "effective_cache_size=384MB", "-c", "work_mem=4MB", "-c", "maintenance_work_mem=48MB", "-c", "wal_buffers=8MB", "-c", "checkpoint_completion_target=0.9"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ravancheck -d ravancheck_staging"]
+      interval: 10s
+      timeout: 5s
+      retries: 8
+      start_period: 20s
+    mem_limit: 384m
+    cpus: 0.35
+    networks: [private]
+    logging:
+      driver: json-file
+      options: {max-size: "5m", max-file: "3"}
+
+  backend:
+    image: ravancheck/backend:phase5d-domain
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      DJANGO_SETTINGS_MODULE: config.settings.staging
+      DJANGO_SECRET_KEY_FILE: /run/secrets/django_secret_key
+      DATABASE_URL_FILE: /run/secrets/database_url
+      DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1,backend,ravancheck.ir,www.ravancheck.ir
+      DJANGO_CSRF_TRUSTED_ORIGINS: https://ravancheck.ir,https://www.ravancheck.ir,http://localhost:18080,http://127.0.0.1:18080
+      DJANGO_SECURE_SSL_REDIRECT: "true"
+      DJANGO_SESSION_COOKIE_SECURE: "true"
+      DJANGO_CSRF_COOKIE_SECURE: "true"
+      DJANGO_SECURE_HSTS_SECONDS: "86400"
+      DJANGO_SECURE_HSTS_INCLUDE_SUBDOMAINS: "true"
+      DJANGO_TRUST_X_FORWARDED_PROTO: "true"
+      SMS_PROVIDER: unavailable
+      PAYMENT_PROVIDER: unavailable
+      PUBLIC_REGISTRATION_ENABLED: "false"
+      PUBLIC_SITE_URL: https://ravancheck.ir
+      PGSSLMODE: disable
+    secrets:
+      - django_secret_key
+      - database_url
+    volumes:
+      - staticfiles:/app/staticfiles
+      - public_media:/app/private-media/public
+      - assessment_private:/app/private-media/assessments
+      - patient_private:/app/private-media/patients
+    depends_on:
+      db: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; request = urllib.request.Request('http://127.0.0.1:8000/api/v1/health/', headers={'Host': 'ravancheck.ir', 'X-Forwarded-Proto': 'https'}); urllib.request.urlopen(request, timeout=4)"]
+      interval: 20s
+      timeout: 5s
+      retries: 6
+      start_period: 35s
+    mem_limit: 320m
+    cpus: 0.35
+    networks: [private]
+    logging:
+      driver: json-file
+      options: {max-size: "5m", max-file: "3"}
+
+  frontend:
+    image: ravancheck/frontend:phase5d-public-prefetchfix
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      DJANGO_ORIGIN: http://backend:8000
+    depends_on:
+      backend: {condition: service_healthy}
+    mem_limit: 384m
+    cpus: 0.20
+    networks: [private]
+    logging:
+      driver: json-file
+      options: {max-size: "5m", max-file: "3"}
+
+  nginx:
+    image: public.ecr.aws/docker/library/nginx:1.30.9-alpine
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${STAGING_HTTP_PORT:-18080}:8081"
+      - "127.0.0.1:18081:8080"
+      - "127.0.0.1:18443:8443"
+    volumes:
+      - ./deploy/nginx/staging.conf:/etc/nginx/conf.d/default.conf:ro
+      - /etc/letsencrypt:/etc/letsencrypt:ro
+      - ./.secrets/staging.htpasswd:/etc/nginx/auth/staging.htpasswd:ro
+      - ./.letsencrypt-webroot:/var/www/certbot:ro
+      - staticfiles:/srv/static:ro
+    depends_on:
+      frontend: {condition: service_started}
+      backend: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8081/nginx-health || exit 1"]
+      interval: 20s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    mem_limit: 64m
+    cpus: 0.05
+    networks: [private, edge]
+    logging:
+      driver: json-file
+      options: {max-size: "5m", max-file: "3"}
+
+secrets:
+  db_password:
+    file: ${STAGING_SECRETS_DIR:-./.secrets}/db_password
+  database_url:
+    file: ${STAGING_SECRETS_DIR:-./.secrets}/database_url
+  django_secret_key:
+    file: ${STAGING_SECRETS_DIR:-./.secrets}/django_secret_key
+
+volumes:
+  pgdata:
+  staticfiles:
+  public_media:
+  assessment_private:
+  patient_private:
+
+networks:
+  private:
+    driver: bridge
+    internal: true
+  edge:
+    driver: bridge

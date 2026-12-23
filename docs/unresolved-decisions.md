@@ -1,0 +1,18 @@
+# Unresolved decisions and safe defaults
+
+| Decision / question | Current conservative behavior | Risk / blocking status |
+|---|---|---|
+| Exact three-calendar-month historical-result boundary and grace copy | Calendar-month arithmetic is implemented; sensitive capabilities deny by default | Needs owner confirmation before launch; not blocking foundations |
+| Clinic expiry/history and sensitive manager capabilities | Clinic self-service blocked; clinic clinical frontend API fails closed; no answer/document/PDF/comparison access | Blocks those manager features |
+| Assessment clinical readiness, licensing, requiredness and execution | Imports remain draft and non-executable; no inference from source | Blocks clinical execution/publication |
+| Assessment images/stimuli and malware scanning | Optional public catalog cover/alt is Admin-managed and physically separate from private version cover/question/option images. Private media uses decoded-format, suffix, size, pixel and alt-text checks and short-lived assignment-bound signed runner delivery. The audited source schema contains no image field, so JSON import remains text-only. No malware scanner or production storage pipeline is configured. | Local public catalog and private runner media are implemented and tested; production image acceptance remains blocked on malware scanning and storage controls. No arbitrary remote fetch. |
+| Endpoint throttling/shared cache | Known assignment links use DB-backed fixed-window limits; OTP resend/hourly quota uses one atomic DB window per canonical mobile, keyed by secret HMAC and shared across login/registration/recovery. PostgreSQL 18 concurrency tests pass for simultaneous OTP reservations. Invalid runner tokens deliberately create no bucket rows. | Blocks public exposure until edge controls cover invalid runner tokens, OTP and contact floods; no trusted proxy/IP configuration has been supplied |
+| Hosted PostgreSQL and production load profile | The historical PostgreSQL 18 run passed 100 tests before the latest corrections; the current independent audit ran 116 SQLite tests and skipped four PostgreSQL-only tests. PostgreSQL was not verified in the current audit. | Deployment-specific connection, lock timeout, pool and load settings still require a fresh authorized PostgreSQL run. |
+| Discounts | Discount model, endpoint, signed quote snapshot and one-time redemption are implemented and covered by SQLite/backend and frontend adapter tests. | PostgreSQL usage-cap concurrency remains unverified; discount policy/real commerce still needs owner approval. |
+| SMS, payment gateway, object storage, canonical public domain | Isolated local/test providers; production fails closed | Live integration intentionally deferred |
+| SSR canonical deployment origin | In-process built-handler test rendered Django-driven content and SEO; the actual domain is not supplied and `VITE_SITE_URL` is blank | Required for absolute canonical/Open Graph addresses before release; use relative local fallback meanwhile |
+| Legal consent, privacy/retention/deletion, consent audit | Do not invent text or make legal assurances; safe minimum fields | Requires authoritative owner/legal input before real-user launch |
+| Approved brand logo binary | Existing descriptor/fallback preserved; upload through Admin/settings | Needs approved source file for final branding |
+| Browser/screen-reader/responsive review | Automated tests and build only | Not blocking local coding; required before user-facing release |
+
+None of these choices authorizes the separate analysis engine. It remains deferred and untouched.
