@@ -671,3 +671,35 @@ Full Phase 2 report: `docs/phase-2/PHASE_2_FINAL_REPORT.md`.
 | Candidate cleanup | Pass | Unique isolated candidate project cleanup completed. |
 | Full application security / authenticated workflows / Django CSRF runtime | Not verified | The route checks do not establish complete browser session, authorization or Django CSRF behavior. No such claim is made. |
 | Deployment | Not performed | Live public configuration remains the pre-existing configuration. The validated local candidate was not deployed. |
+
+### Release a65751a encrypted backup restore — 2026-12-23
+
+| Check | Result | Evidence |
+|---|---|---|
+| Recipient/key recovery | Blocked for old recipient; resolved for new backups | Existing `age-pq` recipient had no matching local identity. Official age v1.4.0 generated a new local identity; local harmless round-trip passed. Private identity was not transferred. |
+| New full backup | Pass | `/opt/ravancheck-staging/.backups/ravancheck-release-a65751a-new-recipient-20261223T194322Z`; eight encrypted archives, including database, public/private media volumes, static files, configuration/secrets, TLS, and rollback images. |
+| SHA256 | Pass | All 10 entries in the downloaded backup manifest matched. The older backup directory and its checksums remain intact. |
+| Archive verification | Pass | Database tar contains only `database.dump`; all four volume archives, configuration, and TLS tar listings passed. Image archive contains both existing backend/frontend rollback tags. |
+| PowerShell 5.1 parser | Pass | Windows PowerShell 5.1 parsed the corrected restore script successfully. |
+| Isolated PostgreSQL restore | Pass | Disposable PostgreSQL 16 used `NetworkMode=none`, restricted tmpfs, and no volume/bind mount. Restore completed with 54 `django_migrations` rows and 0 invalid indexes. |
+| Plaintext and test-resource cleanup | Pass | ACL-protected plaintext workspace removed; labeled disposable container removed; no restore volume created. |
+| Live state preservation | Pass | All four existing VPS service IDs remained identical and healthy; database volume remained `ravancheck-staging_pgdata`; HTTPS home returned 200. No firewall, SSL, database, service, or release activation command was performed. |
+| Historical backup recovery | Still blocked | The earlier encrypted backup is preserved, but its original private identity was not recovered. It is not claimed to be restorable with the new key. |
+
+### انتشار VPS نسخهٔ `a65751a` — ۲۰۲۶-۱۲-۲۶
+
+| بررسی | نتیجه | شواهد / مرز ادعا |
+|---|---|---|
+| تأیید imageها | Pass | Backend `sha256:a7c593dbc1e62f19f991161baf53fb5b84effaf23cdbdb7e4e8bf4dfda152351` و Frontend `sha256:a82771263d7e87bf382a6d3008c50417863bf9954af6fd1a37ac4118310724c4`؛ هر دو `linux/amd64` و revision مطابق commit تأییدشده. |
+| بکاپ تازه و checksum | Pass | `/opt/ravancheck-staging/.backups/ravancheck-release-a65751a-final-20261226T075947Z-cd036226e5a0`؛ ۱۱/۱۱ ورودی SHA256 معتبر؛ رمزگذاری با کلید عمومی مالک. |
+| بازیابی و آرشیوها | Pass | dump در PostgreSQL 16 دورریختنی بازیابی شد؛ `django_migrations=54` و برابر snapshot. `pg_verifybackup` روی آرشیو فیزیکی موفق؛ آرشیوهای چهار volume، تنظیمات، TLS و imageهای قبلی قابل رمزگشایی و فهرست‌گیری بودند. هیچ volume پایدار استفاده نشد. |
+| Migration | Pass | طرح candidate روی کپی دورریختنی هیچ عملیات معوقی نشان نداده بود؛ در انتشار هیچ migration واقعی اجرا نشد. |
+| Static files | Pass | `collectstatic --noinput` اجرا شد؛ در اجرای موفق نهایی ۱۷۵ فایل بدون تغییر گزارش شد. Volume `staticfiles` حذف یا بازسازی نشد. |
+| سلامت سرویس‌ها و داده | Pass | Backend، Frontend، Nginx و PostgreSQL healthy؛ شناسهٔ DB همان `efb7904ada9573d1a5ad820064e65ea8051d8e8be3afbdfc68180dbaa64f8c12`؛ پنج volume پایدار و mount دیتابیس حفظ شدند. |
+| HTTP، احراز هویت و رسانه | Pass | خانه، دامنهٔ `www`، about، contact، pricing، login، dashboard، assessments، Admin login/CSS و health `200`; API خصوصی ناشناس `401`; private media `404`; HTTP redirect `308`. پاسخ public فاقد `WWW-Authenticate` بود. |
+| TLS، headers و index | Pass | TLS با اعتبارسنجی عادی curl؛ HSTS، `X-Robots-Tag: noindex`, `Referrer-Policy: same-origin`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`; `nginx -t` موفق. |
+| Firewall | Pass | UFW پیش و پس از انتشار بدون تغییر؛ فقط وضعیت ثبت‌شدهٔ موجود حفظ شد. |
+| Logها | Pass با رویداد گذرا | Backend و Frontend در بازهٔ بررسی خطای بحرانی نداشتند؛ دو `connect() failed` موقت Nginx هم‌زمان با recreate در ۳ دقیقهٔ اخیر ثبت شد، سپس سرویس‌ها سالم بودند. |
+| Rollback و downtime | Pass / قطعی مشاهده شد | یک rollback میانی به false-positive ناشی از ترتیب JSON mountها انجام شد و پس از نرمال‌سازی، انتشار موفق شد. پایش عمومی در تلاش موفق دو بازهٔ ناموفق حدود ۵٫۹ و ۸٫۸ ثانیه و در rollback میانی حدود ۵٫۷ و ۱۲٫۵ ثانیه دید؛ downtime صفر ادعا نمی‌شود. |
+| مرورگر احرازشدهٔ زنده | Not run | اعتبارنامهٔ واقعی استفاده نشد. پذیرش مرورگری candidate با حساب مصنوعی قبلاً انجام شده بود؛ این آزمون، تأیید مرورگر زنده با حساب واقعی نیست. |
+| نتیجه | Pass | commit فعال VPS `a65751add1e0f1d317af2ec97a228c9c8b99d152`. تغییرات محلی مستندات و ابزارها جزو imageهای فعال نیستند. |

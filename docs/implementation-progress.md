@@ -341,3 +341,18 @@ Identified the router preloading risk: TanStack Router uses `intent` preloading 
 - شبکهٔ مرورگر به حالت عادی برگشت، شبیه‌سازی دستگاه خاموش شد و صفحه به `/dashboard` برگشت. پیمایش کامل صفحه‌کلید، error/recovery قابل‌انتساب به API، assistive technology و baseline p95 همچنان بازند؛ کد محصول و آزمون‌های خودکار تغییر نکردند.
 - تلاش برای آزمون منوی حساب با Tab/جهت به‌علت باقی‌ماندن focus ابزار روی نوار آدرس، traversal برنامه را اعتبارسنجی نکرد؛ منو بسته و داشبورد حفظ شد.
 
+## Release a65751a backup recovery — 2026-12-23
+
+- Official age v1.4.0 was installed locally. A new owner-local `age-pq` identity was generated outside the repository and temporary directories with a restricted Windows ACL; local round-trip encryption/decryption passed. The private identity stayed local.
+- The new public recipient was installed on the VPS and a unique encrypted backup was created. It contains eight archives (database, four volumes, configuration/secrets, TLS, and rollback images); SHA256 checks passed. Previous backups were preserved.
+- The PowerShell 5.1 restore script reads Docker labels from JSON, checks `NetworkMode=none`, validates restricted tmpfs, and rejects persistent volume or bind mounts. Disposable PostgreSQL 16 restore passed (`django_migrations=54`, invalid indexes `0`); plaintext and the labeled container were removed, with no restore volume left behind.
+- Existing VPS services and database volume remained unchanged; release activation did not occur. The older ciphertext remains preserved but still needs its original identity for restore.
+
+## Successful VPS release activation — 2026-12-26
+
+- Activated only Backend and Frontend from approved commit `a65751add1e0f1d317af2ec97a228c9c8b99d152` using the existing Compose files and the release image override. Active IDs: backend `sha256:a7c593dbc1e62f19f991161baf53fb5b84effaf23cdbdb7e4e8bf4dfda152351`; frontend `sha256:a82771263d7e87bf382a6d3008c50417863bf9954af6fd1a37ac4118310724c4`.
+- Before activation, the fresh encrypted backup passed all 11 SHA256 entries, disposable PostgreSQL 16 restore, migration-registry comparison (54 rows), physical backup verification, and encrypted archive listing checks. No real migration ran. The database container, five named persistent volumes, Nginx container, firewall, TLS and existing configuration were preserved.
+- `collectstatic --noinput` completed. All four services ended healthy. Public routes, Admin login/CSS, health endpoint, private API denial, private-media denial, HTTPS redirect, security headers, `noindex` and lack of Basic Auth challenge passed.
+- One intermediate automatic rollback was caused by nondeterministic Docker mount-array ordering in an exact JSON string comparison, not a mount change. A normalized, sorted field comparison was used for the successful activation. Public probing observed short interruptions during recreation and rollback; zero downtime is not claimed.
+- Local backup ciphertext remains in the owner’s local restore-copies location; decrypted test artifacts and disposable PostgreSQL were cleaned up. The owner’s age identity stayed local. No production credentials were logged.
+

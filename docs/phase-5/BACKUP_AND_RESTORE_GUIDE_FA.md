@@ -15,19 +15,24 @@ bash scripts/backup-staging.sh
 
 ## بازیابی ایزوله
 
-هویت age فقط در پوشهٔ محلیِ ACL-protected `.local-private-backups/phase5c/age-identity.txt` است. در Windows PowerShell، پشتیبان را در PostgreSQL موقت و جدا از staging بازیابی کنید:
+هویت age فقط روی رایانهٔ مالک، خارج از مخزن و پوشه‌های موقت، در `%LOCALAPPDATA%\RavanCheck\age\` نگهداری می‌شود و به VPS منتقل نمی‌شود. ciphertextهای قدیمی با گیرندهٔ قدیمی حفظ شده‌اند؛ کلید متناظر آن‌ها پیدا نشد. بکاپ تازهٔ ۲۶ دسامبر ۲۰۲۶ با گیرندهٔ عمومی تازه رمزگذاری شد و نسخهٔ تأییدشده در مسیر ثبت‌شده در `docs/test-results.md` قرار دارد.
+
+اسکریپت PowerShell زیر آرشیو قدیمی‌تر با قالب tar.gz.age و عضو `database.dump` را به‌صورت ایزوله بازیابی می‌کند:
 
 ```powershell
 & 'D:\RavanCheck\scripts\restore-staging-isolated.ps1' `
-  -ArchivePath 'D:\RavanCheck\.local-private-backups\phase5c\ravancheck-staging-db-20261219T214748Z.tar.gz.age' `
-  -IdentityPath 'D:\RavanCheck\.local-private-backups\phase5c\age-identity.txt'
+  -ArchivePath "$env:LOCALAPPDATA\RavanCheck\restore-copies\ravancheck-release-a65751a-new-recipient-20261223T194322Z\database.tar.gz.age" `
+  -IdentityPath "$env:LOCALAPPDATA\RavanCheck\age\release-a65751a.identity" `
+  -AgeExe "$env:LOCALAPPDATA\Microsoft\WinGet\Packages\FiloSottile.age_Microsoft.Winget.Source_8wekyb3d8bbwe\age\age.exe"
 ```
 
-اسکریپت فقط عضو `database.dump` را می‌پذیرد، PostgreSQL disposable و volume موقت می‌سازد، restore را اجرا و جدول migration را می‌خواند، سپس منابع آزمایشی را پاک می‌کند. به پایگاه فعال یا volumeهای رسانه وصل نمی‌شود. نسخهٔ POSIX همین آزمون در `scripts/restore-staging-isolated.sh` است و identity باید روی میزبان محلی باقی بماند.
+اسکریپت فقط عضو `database.dump` را می‌پذیرد، Docker inspect JSON و برچسب مالکیت را می‌خواند، کانتینر PostgreSQL disposable را با شبکهٔ `none` و دادهٔ tmpfs اجرا می‌کند و وجود هر volume یا bind mount را رد می‌کند. پس از بررسی migrationها و indexهای نامعتبر، کانتینر و فضای plaintext را پاک می‌کند. آزمون ایزولهٔ ۲۳ دسامبر ۲۰۲۶ با ۵۴ migration و صفر index نامعتبر موفق شد. نسخهٔ POSIX همین آزمون در `scripts/restore-staging-isolated.sh` است؛ identity باید روی میزبان محلی باقی بماند.
+
+بکاپ کامل ۲۶ دسامبر شامل `database.dump.age` مستقیم است، نه قالب tar.gz مورد انتظار اسکریپت بالا. در آزمون واقعی، dump فقط در پوشهٔ محلی ACL-protected رمزگشایی شد و در PostgreSQL 16 دورریختنی با شبکهٔ `none` و tmpfs بازیابی شد. هر ۱۱ checksum تأیید شد؛ migration registry با snapshot ۵۴ ردیفی برابر بود و آرشیو فیزیکی با `pg_verifybackup` بررسی شد. آرشیوهای چهار volume، تنظیمات، TLS و imageهای بازگشت نیز با identity محلی رمزگشایی و از نظر ساختار بررسی شدند. این آزمون هیچ restoreای روی VPS انجام نداد. برای اجرای همین قالب مستقیم، ابتدا dump را محلی رمزگشایی و سپس فقط در PostgreSQL دورریختنی restore کنید؛ آن را به DB فعال ندهید.
 
 ## وضعیت راستی‌آزمایی‌شده
 
-در ۱۹ دسامبر ۲۰۲۶، پیش از ساخت حساب‌های پذیرش و پیش از هر واردسازی، فایل `/opt/ravancheck-staging/.backups/ravancheck-staging-db-20261219T214748Z.tar.gz.age` ساخته شد. نسخهٔ ciphertext محلی در پوشهٔ Git-ignored قرار دارد. رمزگشایی و restore به PostgreSQL 16 موقت موفق بود؛ ۵۴ رکورد migration خوانده شدند. کانتینر و volume آزمایشی حذف شدند و پایگاه staging فعال دست‌نخورده ماند.
+در ۱۹ و ۲۳ دسامبر بکاپ‌های تاریخی تهیه شدند و دست‌نخورده باقی مانده‌اند. بکاپ کامل ۲۶ دسامبر برای انتشار `a65751a` تازه تهیه و رمزگذاری شد؛ مسیر و نتایج دقیق آن در `docs/test-results.md` ثبت شده است. این بکاپ در انتقال/آزمون محلی استفاده شد و هیچ restore روی staging فعال انجام نشد.
 
 ## حفاظت داده
 
